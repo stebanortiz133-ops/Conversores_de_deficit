@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>07 | Conversores de Déficit</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1B3A5C;--navy2:#2B4F76;--steel:#4A6D8C;
+  --light:#E8EEF4;--red:#C0392B;--gold:#D4A017;
+  --green:#27AE60;--orange:#E67E22;--gray:#F4F7FB;--text:#1A1A2E;
+}
+body{font-family:'Trebuchet MS',sans-serif;background:var(--gray);color:var(--text);min-height:100vh}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--steel);border-radius:4px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.tab-content{animation:fadeUp .35s ease}
+
+/* HEADER */
+.hdr{background:var(--navy);color:#fff;padding:28px 48px 24px;border-bottom:4px solid var(--gold);display:flex;align-items:baseline;gap:16px}
+.hdr-num{font-size:64px;font-weight:900;line-height:1;font-family:Georgia,serif;color:rgba(255,255,255,.1)}
+.hdr-title{font-size:26px;font-weight:700;letter-spacing:.5px;font-family:Georgia,serif}
+.hdr-sub{font-size:10px;letter-spacing:3px;color:rgba(255,255,255,.55);margin-top:3px}
+
+/* TABS */
+.tabs{background:var(--navy2);display:flex;overflow-x:auto}
+.tb{padding:11px 20px;border:none;cursor:pointer;font-size:10px;font-weight:700;letter-spacing:1.5px;white-space:nowrap;
+  color:rgba(255,255,255,.5);background:transparent;border-bottom:3px solid transparent;transition:all .2s;
+  font-family:'Trebuchet MS',sans-serif}
+.tb.active{color:#fff;background:var(--navy);border-bottom:3px solid var(--gold)}
+.tb:hover:not(.active){color:rgba(255,255,255,.8)}
+
+/* CONTENT */
+.cnt{padding:28px 48px}
+.pnl{display:none}
+.pnl.active{display:block}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;margin-bottom:24px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.mb24{margin-bottom:24px}
+
+/* CARD */
+.card{background:#fff;border:1px solid var(--light);padding:20px;transition:box-shadow .2s}
+.card:hover{box-shadow:0 4px 16px rgba(27,58,92,.1)}
+
+/* BLOCK TITLE */
+.bt{background:var(--navy);color:#fff;padding:7px 14px;font-size:10px;letter-spacing:2px;
+  font-weight:700;text-transform:uppercase;margin-bottom:14px;font-family:Georgia,serif}
+.bt.gold{background:var(--gold);color:var(--navy)}
+.bt.green{background:var(--green)}
+.bt.orange{background:var(--orange)}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:11px}
+thead tr{background:var(--navy);color:#fff}
+thead th{padding:8px 10px;text-align:left;font-size:10px;letter-spacing:1px}
+tbody tr{border-bottom:1px solid var(--light);transition:background .15s}
+tbody tr:hover{background:#EBF0F7!important;cursor:default}
+tbody tr:nth-child(even){background:#F9FBFD}
+td{padding:7px 10px}
+.td-n{font-weight:600;color:var(--navy)}
+.td-c{text-align:center}
+.td-hl{background:#FFF9E6!important;border-left:3px solid var(--gold)!important}
+
+/* BADGES */
+.badge{border-radius:3px;padding:2px 8px;font-size:9px;font-weight:700;color:#fff;display:inline-block}
+.b-navy{background:var(--navy)}.b-green{background:var(--green)}
+.b-orange{background:var(--orange)}.b-red{background:var(--red)}.b-steel{background:var(--steel)}
+.b-gold{background:var(--gold);color:var(--navy)}
+
+/* SOURCE */
+.src{font-size:9px;color:#7A8FA6;margin-top:8px;font-style:italic}
+
+/* INFO */
+.info{background:var(--light);border-left:4px solid var(--navy);padding:16px 20px;margin-bottom:20px}
+.info-t{font-size:10px;font-weight:700;color:var(--navy);letter-spacing:2px;margin-bottom:8px}
+
+/* FLUJO VISUAL */
+.flujo{display:flex;align-items:stretch;gap:0;margin-bottom:24px;overflow-x:auto}
+.flujo-step{flex:1;min-width:140px;background:#fff;border:1px solid var(--light);padding:16px;
+  position:relative;transition:box-shadow .2s}
+.flujo-step:not(:last-child)::after{content:'→';position:absolute;right:-14px;top:50%;transform:translateY(-50%);
+  font-size:20px;color:var(--gold);font-weight:700;z-index:2;background:#fff;padding:0 2px}
+.flujo-step:hover{box-shadow:0 4px 14px rgba(27,58,92,.12);z-index:1}
+.flujo-num{font-size:10px;font-weight:700;color:var(--steel);letter-spacing:2px;margin-bottom:6px}
+.flujo-title{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:6px;font-family:Georgia,serif}
+.flujo-desc{font-size:10px;color:#555;line-height:1.6}
+.flujo-val{font-size:16px;font-weight:800;color:var(--gold);font-family:Georgia,serif;margin-top:8px}
+
+/* CONVERSOR CARD */
+.conv-card{background:#fff;border:1px solid var(--light);border-left:4px solid var(--navy);margin-bottom:12px;
+  transition:all .2s;cursor:pointer;overflow:hidden}
+.conv-card.open{border-left-color:var(--gold);box-shadow:0 4px 16px rgba(27,58,92,.1)}
+.conv-head{padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+.conv-left{display:flex;align-items:center;gap:14px}
+.conv-icon{font-size:22px;width:40px;text-align:center}
+.conv-label{font-size:11px;font-weight:700;color:var(--navy)}
+.conv-sub{font-size:9px;color:var(--steel);margin-top:2px}
+.conv-right{display:flex;align-items:center;gap:16px}
+.conv-val{font-size:18px;font-weight:800;color:var(--gold);font-family:Georgia,serif}
+.conv-range{font-size:9px;color:var(--steel)}
+.conv-arrow{font-size:12px;color:var(--steel);transition:transform .2s}
+.conv-card.open .conv-arrow{transform:rotate(180deg)}
+.conv-body{display:none;padding:0 18px 16px}
+.conv-body.open{display:block;animation:fadeUp .25s ease}
+.conv-body-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:12px}
+.conv-body-item{background:var(--light);padding:12px;border-radius:4px}
+.conv-body-item-t{font-size:9px;font-weight:700;color:var(--steel);letter-spacing:1px;margin-bottom:4px}
+.conv-body-item-v{font-size:13px;font-weight:700;color:var(--navy)}
+.conv-body-text{font-size:10px;color:#444;line-height:1.7;margin-bottom:8px}
+.conv-body-tag{font-size:9px;font-style:italic;color:var(--steel)}
+
+/* PROG ARQ */
+.prog-sector{background:#fff;border:1px solid var(--light);margin-bottom:8px;overflow:hidden;
+  border-left:4px solid var(--navy);transition:all .2s;cursor:pointer}
+.prog-sector:hover{border-left-color:var(--gold);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.prog-head{padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.prog-name{font-size:11px;font-weight:700;color:var(--navy)}
+.prog-stats{display:flex;gap:16px;font-size:10px;color:var(--steel)}
+.prog-stat{display:flex;flex-direction:column;align-items:center}
+.prog-stat-v{font-size:13px;font-weight:700;color:var(--navy)}
+.prog-body{display:none;padding:0 16px 14px;border-top:1px solid var(--light)}
+.prog-body.open{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;animation:fadeUp .2s ease}
+.prog-item{font-size:10px;padding:8px;background:var(--light);border-radius:3px;line-height:1.6}
+.prog-item strong{color:var(--navy)}
+
+/* SUPERFICIE */
+.sup-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.sup-box{background:#fff;border:1px solid var(--light);padding:16px;border-top:3px solid var(--navy);text-align:center;transition:all .2s}
+.sup-box:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.1)}
+.sup-icon{font-size:28px;margin-bottom:8px}
+.sup-name{font-size:10px;font-weight:700;color:var(--navy);letter-spacing:1px;margin-bottom:8px}
+.sup-val{font-size:22px;font-weight:800;color:var(--gold);font-family:Georgia,serif}
+.sup-unit{font-size:9px;color:var(--steel);margin-top:2px}
+.sup-rango{font-size:9px;color:var(--steel);margin-top:4px}
+
+/* TIMELINE AJUSTE */
+.timeline{border-left:3px solid var(--navy);padding-left:20px;margin-left:10px;margin-bottom:24px}
+.tl-item{margin-bottom:20px;position:relative}
+.tl-item::before{content:'';position:absolute;left:-27px;top:4px;width:12px;height:12px;
+  border-radius:50%;background:var(--gold);border:2px solid var(--navy)}
+.tl-fase{font-size:9px;font-weight:700;color:var(--gold);letter-spacing:2px;margin-bottom:4px}
+.tl-title{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:4px}
+.tl-text{font-size:10px;color:#555;line-height:1.65}
+.tl-data{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tl-tag{font-size:9px;background:var(--light);color:var(--navy);padding:2px 8px;
+  border-radius:20px;font-weight:600}
+
+/* KPI */
+.kpi{background:var(--light);padding:16px;text-align:center;border-top:3px solid var(--navy);
+  transition:transform .2s,box-shadow .2s}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 6px 18px rgba(0,0,0,.1)}
+.kpi-v{font-size:26px;font-weight:800;font-family:Georgia,serif}
+.kpi-l{font-size:10px;font-weight:700;margin-top:4px}
+.kpi-s{font-size:9px;color:var(--steel);margin-top:2px}
+
+/* CONCL */
+.concl{background:var(--navy);color:#fff;padding:20px;border-radius:4px;margin-top:24px}
+.concl-t{font-size:10px;font-weight:700;color:var(--gold);letter-spacing:2px;margin-bottom:12px}
+.concl-g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;font-size:11px;line-height:1.7}
+.concl-st{color:var(--gold);font-weight:700;margin-bottom:5px;font-size:12px}
+
+/* CHART WRAP */
+.cw{position:relative;height:240px}
+.cw-sm{position:relative;height:180px}
+
+/* FOOTER */
+.ftr{background:#EEF2F6;border-top:2px solid var(--navy);padding:16px 48px}
+.ftr-t{font-size:9px;color:var(--steel);font-weight:700;letter-spacing:2px;margin-bottom:6px}
+.ftr-r{display:grid;grid-template-columns:1fr 1fr;gap:2px 32px;font-size:9px;color:#5A6E82;line-height:1.8}
+
+@media(max-width:900px){
+  .cnt,.hdr,.ftr{padding:16px 20px}
+  .g2,.g3,.g4,.concl-g,.prog-body.open,.conv-body-grid,.sup-grid,.flujo{grid-template-columns:1fr}
+  .flujo{flex-direction:column}
+  .flujo-step::after{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <span class="hdr-num">07</span>
+  <div>
+    <div class="hdr-title">CONVERSORES DE DÉFICIT</div>
+    <div class="hdr-sub">DÉFICIT → PROPUESTA ACADÉMICA · PROGRAMAS FORMATIVOS · AJUSTE TERRITORIAL · INDICADORES CUANTITATIVOS</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tb active" onclick="switchTab(0)">7.1 Metodología</button>
+  <button class="tb" onclick="switchTab(1)">7.2 Conversores</button>
+  <button class="tb" onclick="switchTab(2)">7.3 Programas Formativos</button>
+  <button class="tb" onclick="switchTab(3)">7.4 Superficie / Cobertura</button>
+  <button class="tb" onclick="switchTab(4)">7.5 Ajuste Territorial</button>
+</div>
+
+<div class="cnt">
+
+<!-- ══ 7.1 METODOLOGÍA ══ -->
+<div class="pnl active tab-content" id="tab-0">
+
+  <div class="info mb24">
+    <div class="info-t">¿QUÉ ES UN CONVERSOR DE DÉFICIT?</div>
+    <p style="font-size:11px;line-height:1.8">
+      Un <strong>conversor de déficit</strong> es un instrumento analítico que traduce una brecha cuantificada — educativa, laboral o territorial — en un <strong>parámetro dimensionante</strong> para el proyecto arquitectónico.
+      No es un valor exacto sino un rango orientativo que establece la escala de la intervención, la capacidad de los espacios y la prioridad de los programas académicos.
+      Cada conversor opera sobre una variable base (población, demanda laboral, oferta formativa) y genera un indicador accionable: número de estudiantes, m² requeridos, número de aulas o laboratorios necesarios.
+    </p>
+  </div>
+
+  <!-- Flujo metodológico -->
+  <div class="card mb24">
+    <div class="bt gold">Cadena lógica: del déficit al parámetro arquitectónico</div>
+    <div class="flujo">
+      <div class="flujo-step">
+        <div class="flujo-num">PASO 01</div>
+        <div class="flujo-title">Identificar el déficit</div>
+        <div class="flujo-desc">Brecha entre la oferta formativa técnica existente y la demanda laboral/poblacional del territorio</div>
+        <div class="flujo-val">153.697</div>
+        <div style="font-size:9px;color:var(--steel)">personas sin cupo técnico (PRETT 2021)</div>
+      </div>
+      <div class="flujo-step">
+        <div class="flujo-num">PASO 02</div>
+        <div class="flujo-title">Cuantificar la población objetivo</div>
+        <div class="flujo-desc">Cohorte 17–25 años con necesidad de formación técnica en la Zona 6</div>
+        <div class="flujo-val">62.641</div>
+        <div style="font-size:9px;color:var(--steel)">candidatos técnicos potenciales (32% de 195.753)</div>
+      </div>
+      <div class="flujo-step">
+        <div class="flujo-num">PASO 03</div>
+        <div class="flujo-title">Aplicar tasas de captación</div>
+        <div class="flujo-desc">Captura razonable del mercado para un campus nuevo: 15–20%</div>
+        <div class="flujo-val">9.396–12.528</div>
+        <div style="font-size:9px;color:var(--steel)">estudiantes potenciales (captación 15–20%)</div>
+      </div>
+      <div class="flujo-step">
+        <div class="flujo-num">PASO 04</div>
+        <div class="flujo-title">Dimensionar fase inicial</div>
+        <div class="flujo-desc">Capacidad operativa realista del campus en año 1–3</div>
+        <div class="flujo-val">360–480</div>
+        <div style="font-size:9px;color:var(--steel)">estudiantes fase 1 (6 carr. × 60–80 est.)</div>
+      </div>
+      <div class="flujo-step">
+        <div class="flujo-num">PASO 05</div>
+        <div class="flujo-title">Traducir a superficie</div>
+        <div class="flujo-desc">Aplicar índice m²/estudiante según norma y referentes</div>
+        <div class="flujo-val">4.320–5.760 m²</div>
+        <div style="font-size:9px;color:var(--steel)">construidos mínimos (480 est. × 9–12 m²)</div>
+      </div>
+    </div>
+    <p class="src"><strong>Fuente:</strong> SENESCYT PRETT 2021; INEC proyecciones 2022; CEPAL tasa participación; Tec. Azuay 2024 (referencia captura); MINEDU Perú RVM 140-2021</p>
+  </div>
+
+  <!-- KPIs base -->
+  <div class="g4">
+    <div class="kpi" style="border-top-color:var(--navy)">
+      <div class="kpi-v" style="color:var(--navy)">195.753</div>
+      <div class="kpi-l">Jóvenes 17–25 Zona 6 (2022)</div>
+      <div class="kpi-s">INEC proyecciones 2022 — base del sistema</div>
+    </div>
+    <div class="kpi" style="border-top-color:var(--navy2)">
+      <div class="kpi-v" style="color:var(--navy2)">32%</div>
+      <div class="kpi-l">Tasa participación técnica</div>
+      <div class="kpi-s">CEPAL 2019 — rango 28%–36%</div>
+    </div>
+    <div class="kpi" style="border-top-color:var(--orange)">
+      <div class="kpi-v" style="color:var(--orange)">37%</div>
+      <div class="kpi-l">Cupos cubren la demanda</div>
+      <div class="kpi-s">Solo el 37% de aspirantes accede a un cupo (Primicias 2025)</div>
+    </div>
+    <div class="kpi" style="border-top-color:var(--green)">
+      <div class="kpi-v" style="color:var(--green)">95%</div>
+      <div class="kpi-l">Empleabilidad carrera dual</div>
+      <div class="kpi-s">Tec. Azuay — asesoría financiera dual 2022</div>
+    </div>
+  </div>
+
+  <!-- Gráfico embudo -->
+  <div class="g2">
+    <div class="card">
+      <div class="bt">Embudo de conversión: población → estudiantes objetivo</div>
+      <div class="cw"><canvas id="chEmbudo"></canvas></div>
+      <p class="src"><strong>Fuente:</strong> INEC proyecciones 2022; CEPAL tasa participación 2019; SENESCYT PRETT 2021; cálculo propio</p>
+    </div>
+    <div class="card">
+      <div class="bt">Demanda insatisfecha vs. capacidad instalada — Ecuador técnico</div>
+      <div class="cw"><canvas id="chDemanda"></canvas></div>
+      <p class="src"><strong>Fuente:</strong> SENESCYT PRETT 2021 (153.697 demanda insatisfecha / 36.859 nueva capacidad); Primicias abr. 2024 (4.400 cupos vacíos institutos); El Universo nov. 2022 (13.000 cupos 2022)</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 7.2 CONVERSORES ══ -->
+<div class="pnl tab-content" id="tab-1">
+  <div style="font-size:10px;font-weight:700;color:var(--navy);letter-spacing:2px;margin-bottom:16px">
+    CONVERSORES ACTIVOS — HAZ CLIC EN CADA UNO PARA VER EL CÁLCULO COMPLETO
+  </div>
+
+  <div id="convList"></div>
+
+  <div class="card" style="margin-top:20px">
+    <div class="bt">Tabla maestra de conversores — resumen ejecutivo</div>
+    <table>
+      <thead><tr>
+        <th>Conversor</th><th>Variable base</th><th>Valor base</th>
+        <th>Rango orientativo</th><th>Resultado para Zona 6</th><th>Uso en proyecto</th>
+      </tr></thead>
+      <tbody>
+        <tr><td class="td-n">C1 — Población objetivo</td><td>Cohorte 17–25 años</td>
+          <td>195.753 (2022)</td><td>→ 203.577 (2030)</td>
+          <td><span class="badge b-navy">62.641 candidatos técnicos</span></td>
+          <td>Base del sistema</td></tr>
+        <tr><td class="td-n">C2 — Tasa participación técnica</td><td>32% de la cohorte</td>
+          <td>28%–36%</td><td>~55.000–70.000</td>
+          <td><span class="badge b-navy">62.641 candidatos (32%)</span></td>
+          <td>Mercado potencial técnico</td></tr>
+        <tr><td class="td-n">C3 — Umbral campus técnico</td><td>Jóvenes 17–25 / campus</td>
+          <td>8.000 jóvenes</td><td>7.000–9.000</td>
+          <td><span class="badge b-green">Viable: 195.753 &gt;&gt; 8.000</span></td>
+          <td>Justifica nuevo campus</td></tr>
+        <tr><td class="td-n">C4 — Captura campus nuevo</td><td>18% del mercado objetivo</td>
+          <td>15%–20%</td><td>9.396–12.528</td>
+          <td><span class="badge b-orange">~11.271 estudiantes potenciales</span></td>
+          <td>Dimensión máxima campus</td></tr>
+        <tr><td class="td-n">C5 — Fase inicial (año 1)</td><td>60–80 est./carrera</td>
+          <td>6 carreras × 60–80</td><td>360–480</td>
+          <td><span class="badge b-navy">420 estudiantes (promedio)</span></td>
+          <td>Capacidad operativa fase 1</td></tr>
+        <tr><td class="td-n">C6 — Spillover interprovincial</td><td>Jóvenes Cañar + Morona</td>
+          <td>8.000 adicionales</td><td>5.000–10.000</td>
+          <td><span class="badge b-navy2">+8.000 candidatos</span></td>
+          <td>Ampliación futura campus</td></tr>
+        <tr><td class="td-n">C7 — m² construidos / estudiante</td><td>Referentes + norma</td>
+          <td>9–12 m²/est.</td><td>9 m² (mín.) – 14 m² (norma)</td>
+          <td><span class="badge b-gold">4.320–5.760 m² fase 1</span></td>
+          <td>Programa arquitectónico</td></tr>
+        <tr class="td-hl"><td class="td-n"><strong>C8 — Escenario maduro (5 años)</strong></td><td>Expansión progresiva</td>
+          <td>600–1.000 estudiantes</td><td>Fase 2 + spillover</td>
+          <td><span class="badge b-gold">5.400–12.000 m² totales</span></td>
+          <td>Superficie total campus objetivo</td></tr>
+      </tbody>
+    </table>
+    <p class="src"><strong>Fuente:</strong> INEC proyecciones 2022; CEPAL 2019; SENESCYT PRETT 2021; Tec. Azuay 2024; MINEDU Perú RVM 140-2021; Open House Porto 2024 (FEUP); Wikipedia Tec Monterrey</p>
+  </div>
+</div>
+
+<!-- ══ 7.3 PROGRAMAS FORMATIVOS ══ -->
+<div class="pnl tab-content" id="tab-2">
+
+  <div class="info mb24">
+    <div class="info-t">TRANSFORMACIÓN DEL DÉFICIT EN PROGRAMAS FORMATIVOS</div>
+    <p style="font-size:11px;line-height:1.8">
+      Cada sector productivo con déficit de oferta formativa se convierte en un programa académico específico.
+      El proceso considera tres variables: (1) <strong>demanda laboral documentada</strong> (WEF 2025, INEC ENEMDU 2024, Secretaría de Planificación Zona 6);
+      (2) <strong>número de carreras en déficit</strong> identificadas por SENESCYT 2022; y
+      (3) <strong>capacidad de absorción</strong> del sector productivo local en términos de plazas laborales disponibles.
+      Haz clic en cada programa para ver el cálculo completo.
+    </p>
+  </div>
+
+  <div id="progList"></div>
+
+  <div class="card mt24">
+    <div class="bt">Síntesis: déficit → programa → parámetro arquitectónico</div>
+    <div class="cw"><canvas id="chProg"></canvas></div>
+    <p class="src"><strong>Fuente:</strong> WEF Future of Jobs 2025; SENESCYT demanda carreras 2022; INEC ENEMDU 2024; Secretaría Nacional de Planificación — Mesas Participación Zona 6, 2021</p>
+  </div>
+</div>
+
+<!-- ══ 7.4 SUPERFICIE / COBERTURA ══ -->
+<div class="pnl tab-content" id="tab-3">
+
+  <!-- Bloques de superficie -->
+  <div class="sup-grid">
+    <div class="sup-box" style="border-top-color:var(--red)">
+      <div class="sup-icon">📐</div>
+      <div class="sup-name">AULA TEÓRICA (30 est.)</div>
+      <div class="sup-val">54 m²</div>
+      <div class="sup-unit">1,8 m²/estudiante</div>
+      <div class="sup-rango">Rango normativa: 1,6–2,5 m²/est.<br>Fuente: MINEDU Perú RVM 140-2021</div>
+    </div>
+    <div class="sup-box" style="border-top-color:var(--navy2)">
+      <div class="sup-icon">🔬</div>
+      <div class="sup-name">LABORATORIO TECNOLÓGICO (20 est.)</div>
+      <div class="sup-val">60–80 m²</div>
+      <div class="sup-unit">3,0–4,0 m²/estudiante</div>
+      <div class="sup-rango">Rango normativa: 2,0–5,0 m²/est.<br>Fuente: MINEDU Perú 2021; Neufert 2013</div>
+    </div>
+    <div class="sup-box" style="border-top-color:var(--orange)">
+      <div class="sup-icon">🏭</div>
+      <div class="sup-name">TALLER INDUSTRIAL (15 est.)</div>
+      <div class="sup-val">75–90 m²</div>
+      <div class="sup-unit">5,0–6,0 m²/estudiante</div>
+      <div class="sup-rango">Rango normativa: 4,0–8,0 m²/est.<br>Fuente: Neufert 2013; MINEDU Perú 2021</div>
+    </div>
+    <div class="sup-box" style="border-top-color:var(--steel)">
+      <div class="sup-icon">📚</div>
+      <div class="sup-name">BIBLIOTECA / RECURSOS</div>
+      <div class="sup-val">4,0 m²/est.</div>
+      <div class="sup-unit">Capacidad: 15–20% total estudiantes</div>
+      <div class="sup-rango">Estándar: 3,5–4,5 m²/est.<br>Fuente: MinEduc Ecuador UEM; Neufert 2013</div>
+    </div>
+    <div class="sup-box" style="border-top-color:var(--navy)">
+      <div class="sup-icon">🍽️</div>
+      <div class="sup-name">COMEDOR / CAFETERÍA</div>
+      <div class="sup-val">1,5 m²/est.</div>
+      <div class="sup-unit">Capacidad: 25–30% total estudiantes</div>
+      <div class="sup-rango">Norma: 1,2–1,5 m²/est.<br>Fuente: MinEduc Ecuador; MINEDU Perú 2021</div>
+    </div>
+    <div class="sup-box" style="border-top-color:var(--green)">
+      <div class="sup-icon">🌿</div>
+      <div class="sup-name">ÁREAS EXTERIORES / RECREACIÓN</div>
+      <div class="sup-val">5,0 m²/est.</div>
+      <div class="sup-unit">Incluye circulaciones y espacios abiertos</div>
+      <div class="sup-rango">Norma: 4,0–9,0 m²/est.<br>Fuente: MinEduc Ecuador; MINEDU Perú 2021</div>
+    </div>
+  </div>
+
+  <!-- Tabla cálculo -->
+  <div class="card mb24">
+    <div class="bt">Cálculo de superficie requerida por escenario de capacidad</div>
+    <table>
+      <thead><tr>
+        <th>Escenario</th><th>Estudiantes</th><th>Aulas (m²)</th><th>Laboratorios (m²)</th>
+        <th>Talleres (m²)</th><th>Servicios (m²)</th><th>Exteriores (m²)</th>
+        <th>TOTAL construido</th><th>TOTAL campus</th>
+      </tr></thead>
+      <tbody>
+        <tr><td class="td-n">Mínimo fase 1</td><td>360</td>
+          <td>648 (6 aulas)</td><td>360 (6 labs)</td><td>270 (3 talls)</td>
+          <td>864</td><td>1.800</td><td class="td-c"><span class="badge b-red">3.942 m²</span></td>
+          <td>5.742 m²</td></tr>
+        <tr><td class="td-n">Óptimo fase 1</td><td>480</td>
+          <td>864 (8 aulas)</td><td>480 (8 labs)</td><td>360 (4 talls)</td>
+          <td>1.152</td><td>2.400</td><td class="td-c"><span class="badge b-orange">5.256 m²</span></td>
+          <td>7.656 m²</td></tr>
+        <tr><td class="td-n">Escenario maduro (3–5 años)</td><td>800</td>
+          <td>1.440 (12 aulas)</td><td>800 (10 labs)</td><td>600 (6 talls)</td>
+          <td>1.920</td><td>4.000</td><td class="td-c"><span class="badge b-green">8.760 m²</span></td>
+          <td>12.760 m²</td></tr>
+        <tr class="td-hl"><td class="td-n"><strong>Escenario pleno capacidad</strong></td><td>1.000</td>
+          <td>1.800 (15 aulas)</td><td>1.000 (12 labs)</td><td>750 (8 talls)</td>
+          <td>2.400</td><td>5.000</td><td class="td-c"><span class="badge b-gold">10.950 m²</span></td>
+          <td>15.950 m²</td></tr>
+      </tbody>
+    </table>
+    <p class="src"><strong>Fuente:</strong> Cálculo propio basado en: MINEDU Perú RVM 140-2021 (m²/est.); MinEduc Ecuador UEM (BID-MinEduc 2017); Neufert E. (2013) 16ª ed.; FEUP 90.000 m²/10.000 est. = 9 m²/est.</p>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="bt">Distribución porcentual de superficies por zona funcional</div>
+      <div class="cw"><canvas id="chPie"></canvas></div>
+      <p class="src"><strong>Fuente:</strong> MINEDU Perú RVM 140-2021; MinEduc Ecuador; Neufert 2013</p>
+    </div>
+    <div class="card">
+      <div class="bt">Superficie total construida por escenario de capacidad</div>
+      <div class="cw"><canvas id="chSupBar"></canvas></div>
+      <p class="src"><strong>Fuente:</strong> Cálculo propio — índices MINEDU Perú 2021 aplicados a escenarios de capacidad Zona 6</p>
+    </div>
+  </div>
+
+  <!-- Cobertura académica -->
+  <div class="card">
+    <div class="bt">Cobertura académica proyectada — % de demanda atendida por carrera</div>
+    <table>
+      <thead><tr>
+        <th>Carrera propuesta</th><th>Déficit est. Zona 6/año</th><th>Capacidad campus (fase 1)</th>
+        <th>% cobertura fase 1</th><th>Cobertura fase madura</th>
+      </tr></thead>
+      <tbody>
+        <tr><td class="td-n">💻 Ing. Tecnología e Informática</td>
+          <td>~1.200 candidatos/año sin cupo técnico</td><td>60–80 est./año</td>
+          <td><span class="badge b-orange">5–7%</span></td><td>15–20% (ampliación)</td></tr>
+        <tr><td class="td-n">🏗️ Tecnologías en Construcción</td>
+          <td>~800 candidatos/año (proyectos activos)</td><td>60–80 est./año</td>
+          <td><span class="badge b-orange">8–10%</span></td><td>20–25%</td></tr>
+        <tr><td class="td-n">📊 Mercadotecnia y Diseño</td>
+          <td>~1.000 candidatos/año</td><td>60–80 est./año</td>
+          <td><span class="badge b-orange">6–8%</span></td><td>15–20%</td></tr>
+        <tr><td class="td-n">🌍 Tecnol. Turismo y Cultura</td>
+          <td>~600 candidatos/año (patrimonio + rural)</td><td>60–80 est./año</td>
+          <td><span class="badge b-green">10–13%</span></td><td>25–30%</td></tr>
+        <tr><td class="td-n">🏥 Centro Tecnol. en Salud</td>
+          <td>~1.500 candidatos/año (déficit 9.063 esp. nac.)</td><td>60–80 est./año</td>
+          <td><span class="badge b-orange">4–5%</span></td><td>12–15%</td></tr>
+        <tr><td class="td-n">🌱 Tecnología Agropecuaria</td>
+          <td>~900 candidatos/año (Morona + Cañar)</td><td>60–80 est./año</td>
+          <td><span class="badge b-orange">7–9%</span></td><td>20–25%</td></tr>
+        <tr class="td-hl"><td class="td-n"><strong>Total acumulado</strong></td>
+          <td>~6.000 candidatos/año</td><td>360–480 est./año</td>
+          <td><span class="badge b-gold">6–8% (inicio)</span></td><td><span class="badge b-green">17–23% (maduro)</span></td></tr>
+      </tbody>
+    </table>
+    <p class="src"><strong>Fuente:</strong> SENESCYT 2022; Secretaría Nacional de Planificación Zona 6 2021; AFEME / Hidrobo 2024 (déficit especialistas salud); Dirección Regional del Trabajo Cuenca 2023; INEC ENEMDU 2024</p>
+  </div>
+</div>
+
+<!-- ══ 7.5 AJUSTE TERRITORIAL ══ -->
+<div class="pnl tab-content" id="tab-4">
+
+  <div class="info mb24">
+    <div class="info-t">AJUSTE A LAS CONDICIONES TERRITORIALES DE LA ZONA 6</div>
+    <p style="font-size:11px;line-height:1.8">
+      Los conversores calculados a escala nacional o con referentes internacionales deben ajustarse a las condiciones específicas
+      del territorio: distribución poblacional inter-provincial, accesibilidad, sector productivo dominante y capacidad
+      financiera de los estudiantes. Este apartado presenta los ajustes aplicados a cada conversor para que los parámetros
+      resultantes respondan a la realidad de Azuay, Cañar y Morona Santiago.
+    </p>
+  </div>
+
+  <!-- Timeline ajuste -->
+  <div class="card mb24">
+    <div class="bt">Fases de ajuste territorial — modelo de implementación progresiva</div>
+    <div class="timeline" style="margin-top:8px">
+      <div class="tl-item">
+        <div class="tl-fase">FASE 1 — AÑOS 1–2</div>
+        <div class="tl-title">Nodo central en Cuenca — campus base</div>
+        <div class="tl-text">Se implementan las 6 carreras en el campus principal de Cuenca, aprovechando la concentración poblacional de Azuay (64,8% de los jóvenes de la Zona 6) y la demanda industrial del Parque Industrial. La capacidad inicial es de 360–480 estudiantes distribuidos en 6 programas.</div>
+        <div class="tl-data">
+          <span class="tl-tag">360–480 estudiantes</span>
+          <span class="tl-tag">6 programas activos</span>
+          <span class="tl-tag">~4.000–6.000 m² construidos</span>
+          <span class="tl-tag">Cuenca como nodo principal</span>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-fase">FASE 2 — AÑOS 3–5</div>
+        <div class="tl-title">Expansión y absorción de demanda interprovincial</div>
+        <div class="tl-text">El campus crece hacia 600–800 estudiantes, captando el spillover de Cañar (34.592 jóvenes, tasa +0,32%/año) y Morona Santiago (34.266 jóvenes, tasa +0,68%/año — la más alta de la Zona 6). Se consolidan laboratorios especializados por carrera.</div>
+        <div class="tl-data">
+          <span class="tl-tag">600–800 estudiantes</span>
+          <span class="tl-tag">+8.000 jóvenes interprov.</span>
+          <span class="tl-tag">~7.000–9.600 m² totales</span>
+          <span class="tl-tag">Spillover Cañar y Morona</span>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-fase">FASE 3 — AÑOS 5–10</div>
+        <div class="tl-title">Campus consolidado — capacidad plena</div>
+        <div class="tl-text">Capacidad plena de 1.000 estudiantes con 12–15 ambientes académicos especializados. Posible extensión de antenas en Azogues (Cañar) y Macas (Morona Santiago) con 1–2 carreras específicas para cada territorio.</div>
+        <div class="tl-data">
+          <span class="tl-tag">~1.000 estudiantes</span>
+          <span class="tl-tag">Campus pleno</span>
+          <span class="tl-tag">~10.950–15.000 m²</span>
+          <span class="tl-tag">Posibles antenas territoriales</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <!-- Mapa de ajuste por provincia -->
+    <div class="card">
+      <div class="bt">Ajuste por provincia — distribución de la demanda y pesos</div>
+      <table>
+        <thead><tr>
+          <th>Provincia</th><th>Jóvenes 17–25</th><th>% Zona 6</th>
+          <th>Tasa crecim.</th><th>Carreras prioritarias</th><th>Peso en campus</th>
+        </tr></thead>
+        <tbody>
+          <tr><td class="td-n">Azuay</td><td>126.895</td><td>64,8%</td><td>0,49%/año</td>
+            <td>TI, Construcción, Mercadotecnia, Salud</td>
+            <td><span class="badge b-navy">PRIMARIO</span></td></tr>
+          <tr><td class="td-n">Cañar</td><td>34.592</td><td>17,7%</td><td>0,32%/año</td>
+            <td>Agropecuaria, Construcción, Turismo cultural</td>
+            <td><span class="badge b-navy2">SECUNDARIO</span></td></tr>
+          <tr><td class="td-n">Morona Santiago</td><td>34.266</td><td>17,5%</td><td>0,68%/año</td>
+            <td>Agropecuaria, Salud técnica, Turismo ecoturismo</td>
+            <td><span class="badge b-steel">SPILLOVER</span></td></tr>
+        </tbody>
+      </table>
+      <p class="src"><strong>Fuente:</strong> INEC proyecciones 2022 — elaboración propia en apartado 01 del informe</p>
+    </div>
+
+    <!-- Ajuste socioeconómico -->
+    <div class="card">
+      <div class="bt">Ajuste socioeconómico — condicionantes del estudiante</div>
+      <table>
+        <thead><tr><th>Factor</th><th>Dato</th><th>Ajuste al conversor</th></tr></thead>
+        <tbody>
+          <tr><td class="td-n">Ingresos medios-bajos</td>
+            <td>PEA Zona 6 ingreso mediano $399 (ENEMDU 2024)</td>
+            <td>Campus público gratuito — gratuidad constitucional Art. 356</td></tr>
+          <tr><td class="td-n">Modalidad preferida</td>
+            <td>65% diurno, 25% nocturno, 10% mixto (Zona 6)</td>
+            <td>Diseñar capacidad en doble jornada → reduce m² necesarios en 20–30%</td></tr>
+          <tr><td class="td-n">Estudiantes trabajadores</td>
+            <td>Alta tasa en Zona 6 (informalidad 54,2% nac.)</td>
+            <td>Modalidad dual/híbrida → laboratorios con horario extendido</td></tr>
+          <tr><td class="td-n">Bachillerato técnico</td>
+            <td>Ingreso directo a tecnológico (Art. 19.1 LOES 2022)</td>
+            <td>Captura adicional de bachilleres técnicos — sin examen</td></tr>
+          <tr><td class="td-n">Distancia al campus</td>
+            <td>Radio de influencia: 30–60 min. transporte público</td>
+            <td>Ubicación en área central o con acceso multimodal</td></tr>
+          <tr><td class="td-n">Dependencia alta becas</td>
+            <td>SENESCYT: programas de becas para tecnológicos</td>
+            <td>Campus público potenciado por Proyecto PRETT</td></tr>
+        </tbody>
+      </table>
+      <p class="src"><strong>Fuente:</strong> INEC ENEMDU 2024; LOES 2022 Art. 19.1 y Art. 356; SENESCYT PRETT 2021; Secretaría de Planificación Zona 6 2021</p>
+    </div>
+  </div>
+
+  <!-- Sector productivo dominante por zona -->
+  <div class="card mb24">
+    <div class="bt">Sector productivo dominante por provincia — ajuste de prioridad de carreras</div>
+    <div class="cw"><canvas id="chSector"></canvas></div>
+    <p class="src"><strong>Fuente:</strong> BCE — VAB por provincia (Banco Central Ecuador 2019); Secretaría de Planificación — Mesas Participación Zona 6, 2021; MSP/MIT Panorama Nacional Trabajadores 2022</p>
+  </div>
+
+  <div class="concl">
+    <div class="concl-t">CONCLUSIONES DEL APARTADO 7</div>
+    <div class="concl-g">
+      <div>
+        <div class="concl-st">Conversores → Dimensionamiento</div>
+        Los 8 conversores producen el rango de trabajo del proyecto: <strong>360–480 estudiantes en fase 1</strong>,
+        con una superficie mínima de <strong>4.000–6.000 m² construidos</strong> (aplicando 9–12 m²/est.)
+        y una capacidad plena de 1.000 estudiantes / ~11.000–16.000 m² en escenario maduro.
+      </div>
+      <div>
+        <div class="concl-st">Programas → Espacios</div>
+        Las 6 carreras propuestas requieren espacios diferenciados: aulas teóricas (1,8 m²/est.),
+        laboratorios de tecnología (3–4 m²/est.), talleres industriales (5–6 m²/est.) y
+        espacios de bienestar. El mix de usos define la distribución del programa arquitectónico.
+      </div>
+      <div>
+        <div class="concl-st">Ajuste territorial</div>
+        Azuay concentra el 64,8% de la demanda y establece la lógica del campus principal.
+        Morona Santiago presenta la mayor tasa de crecimiento poblacional joven (0,68%/año)
+        y es el principal generador de spillover futuro. La modalidad dual y el horario extendido
+        son ajustes clave para el contexto socioeconómico de la Zona 6.
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /cnt -->
+
+<!-- FOOTER -->
+<div class="ftr">
+  <div class="ftr-t">REFERENCIAS BIBLIOGRÁFICAS — APARTADO 07</div>
+  <div class="ftr-r">
+    <div>• SENESCYT. (2021). Proyecto PRETT — Reconversión Educación Técnica y Tecnológica. educacionsuperior.gob.ec</div>
+    <div>• INEC. (2022). Proyecciones de población 2022–2030. ecuadorencifras.gob.ec</div>
+    <div>• INEC. (2024). ENEMDU I Trimestre 2024. ecuadorencifras.gob.ec</div>
+    <div>• CEPAL. (2019). Tasa de participación en educación terciaria ALC. cepal.org</div>
+    <div>• WEF. (2025). Future of Jobs Report 2025. weforum.org</div>
+    <div>• SENESCYT. (2022). Datos de postulación y oferta académica Zona 6 2022. admision.senescyt.gob.ec</div>
+    <div>• Primicias. (2024). Institutos tecnológicos tendrán 4.400 puestos vacíos. abr. 2024. primicias.ec</div>
+    <div>• Primicias. (2022). 50% de aspirantes a universidades no consigue cupo. feb. 2022. primicias.ec</div>
+    <div>• Expreso. (2025). Educación pública superior sin capacidad para aspirantes. jun. 2025. expreso.ec</div>
+    <div>• El Universo. (2022). Proceso de admisión institutos tecnológicos 2023. nov. 2022. eluniverso.com</div>
+    <div>• MINEDU Perú. (2021). RVM N° 140-2021: Criterios Diseño Institutos Educ. Sup. Tecnológica. gob.pe</div>
+    <div>• MinEduc Ecuador / BID. (2017). Normas Técnicas UEM Infraestructura educativa. educacion.gob.ec</div>
+    <div>• Neufert E. (2013). Arte de proyectar en arquitectura, 16ª ed. Gustavo Gili.</div>
+    <div>• OIT / Cinterfor. (2017). El futuro de la FP en ALC. ISBN: 978-92-9088-274-9. oitcinterfor.org</div>
+    <div>• BCE. (2019). VAB por provincia 2019. Banco Central del Ecuador. bce.fin.ec</div>
+    <div>• Secretaría Nacional de Planificación. (2021). Mesas de Participación Zona 6. planificacion.gob.ec</div>
+    <div>• LOES Ecuador. (2022). Ley Orgánica de Educación Superior Art. 19.1, 118, 356.</div>
+    <div>• Tec. Azuay — ISTA. (2024). Oferta académica y capacidad. tecazuay.edu.ec</div>
+    <div>• AFEME / Hidrobo E. (2024). La Oferta y Demanda de Médicos en Ecuador 2016–2030.</div>
+    <div>• Dirección Regional del Trabajo Cuenca. (2024). Informe Azuay 2023. trabajo.gob.ec</div>
+  </div>
+</div>
+
+<script>
+/* ── COLORES ── */
+const N='#1B3A5C',N2='#2B4F76',ST='#4A6D8C',RD='#C0392B',GR='#27AE60',OR='#E67E22',GO='#D4A017';
+const CH={};
+
+function mkChart(id,cfg){
+  if(CH[id]){CH[id].destroy();delete CH[id]}
+  const c=document.getElementById(id)?.getContext('2d');
+  if(!c)return;
+  CH[id]=new Chart(c,cfg);
+}
+
+/* ── CONVERSORES DATA ── */
+const conversores=[
+  {
+    id:'C1',icon:'👥',label:'Población objetivo — cohorte 17–25 años',
+    sub:'Demanda territorial potencial total',val:'195.753',range:'→ 203.577 (2030)',
+    stats:[
+      {t:'Azuay',v:'126.895 (64,8%)'},
+      {t:'Cañar',v:'34.592 (17,7%)'},
+      {t:'Morona Santiago',v:'34.266 (17,5%)'}
+    ],
+    text:'La cohorte 17–25 años de la Zona 6 representa la demanda territorial potencial total del proyecto. Con una tasa de crecimiento del 0,49% anual (agregada), se proyectan 203.577 jóvenes en edad universitaria para 2030. Este dato es el punto de arranque de todos los conversores subsiguientes. La distribución interprovincial condiciona el diseño: Azuay concentra casi 2 de cada 3 jóvenes de la zona.',
+    fuente:'INEC — Proyecciones de población 2022–2030; elaboración apartado 01 del informe'
+  },
+  {
+    id:'C2',icon:'📊',label:'Tasa de participación técnico-tecnológica',
+    sub:'Estimación del mercado efectivo de formación técnica',val:'32%',range:'Rango: 28%–36%',
+    stats:[
+      {t:'Candidatos técnicos Z6',v:'62.641 personas'},
+      {t:'Escenario bajo (28%)',v:'54.811'},
+      {t:'Escenario alto (36%)',v:'70.471'}
+    ],
+    text:'La tasa del 32% es coherente con la media latinoamericana de participación en educación técnica y tecnológica (CEPAL 2019). Aplicada a los 195.753 jóvenes de la Zona 6, estima un mercado de 62.641 candidatos a formación técnica. Actualmente solo el 17,4% de los postulantes nacionales elige carreras técnicas (SENESCYT 2022), lo que significa que hay un potencial de crecimiento significativo con la expansión de la oferta.',
+    fuente:'CEPAL 2019 — Educación y formación técnica ALC; SENESCYT 2022 (17,4% actual)'
+  },
+  {
+    id:'C3',icon:'🏫',label:'Umbral de viabilidad — campus técnico-tecnológico',
+    sub:'Mínimo de jóvenes 17–25 para justificar un nuevo campus',val:'8.000',range:'Rango: 7.000–9.000 jóvenes',
+    stats:[
+      {t:'Zona 6 total',v:'195.753 (24x el umbral)'},
+      {t:'Solo Azuay',v:'126.895 (16x el umbral)'},
+      {t:'Morona Santiago',v:'34.266 (4x el umbral)'}
+    ],
+    text:'Un campus técnico-tecnológico es viable cuando su área de influencia supera los 8.000 jóvenes en edad universitaria. La Zona 6 multiplica ese umbral por 24 con sus 195.753 jóvenes. Incluso la provincia más pequeña (Morona Santiago: 34.266 jóvenes) supera el umbral 4 veces. Esto confirma inequívocamente la necesidad y viabilidad de un nuevo campus en la Zona 6.',
+    fuente:'Umbral construido a partir de: Tec. Azuay 2024 (911 est./15 carr.); UDA Tecnológicos 2022 (230 est./3 carr.); experiencia regional IES técnicas'
+  },
+  {
+    id:'C4',icon:'🎯',label:'Captura razonable de un campus nuevo',
+    sub:'% del mercado objetivo que puede absorber la nueva institución',val:'18%',range:'15%–20% del mercado',
+    stats:[
+      {t:'Estudiantes potenciales (18%)',v:'11.271'},
+      {t:'Escenario conservador (15%)',v:'9.396'},
+      {t:'Escenario optimista (20%)',v:'12.528'}
+    ],
+    text:'Un campus nuevo puede captar razonablemente entre el 15% y el 20% del mercado objetivo en su área de influencia durante su ciclo de vida. Aplicado a los 62.641 candidatos técnicos de la Zona 6, esto equivale a 9.396–12.528 estudiantes como capacidad máxima teórica. Para la dimensión física del campus, se usa el escenario medio (11.271) como referente de largo plazo, sin que ello implique construcción inmediata de esa capacidad total.',
+    fuente:'Referencia: Tec. Azuay 2024 (400 nuevos/ciclo); El Universo 2022 (1.900 est. en 10 carr., podría recibir 4.000 = captura 47%); cálculo propio'
+  },
+  {
+    id:'C5',icon:'📅',label:'Dimensionamiento inicial — fase 1 (año 1–2)',
+    sub:'Capacidad operativa realista en el arranque del campus',val:'60–80',range:'est./carrera en año 1',
+    stats:[
+      {t:'Estudiantes fase 1 (6 carr.)',v:'360–480'},
+      {t:'Promedio estimado',v:'420 estudiantes'},
+      {t:'Referente (Tec. Azuay)',v:'~27–40 est./carrera inicio'}
+    ],
+    text:'Basado en la experiencia del Tec. Azuay (400 nuevos en 15 carreras ≈ 27 por carrera) y la UDA Tecnológicos rurales (230 estudiantes en 3 carreras ≈ 77), se estima 60–80 estudiantes por carrera en el primer año. Para 6 carreras, esto proyecta 360–480 estudiantes en fase 1. Esta cifra es el parámetro de dimensionamiento del programa arquitectónico inicial.',
+    fuente:'Tec. Azuay 2024 (tecazuay.edu.ec); UDA Tecnológicos 2022 (formaciontecnologica.uazuay.edu.ec); El Universo nov. 2022 (1.900 est. actual)'
+  },
+  {
+    id:'C6',icon:'🌐',label:'Spillover interprovincial',
+    sub:'Estudiantes adicionales de provincias sin oferta técnica propia',val:'8.000',range:'5.000–10.000 jóvenes',
+    stats:[
+      {t:'Morona Santiago',v:'34.266 jóv. — tasa +0,68%/año'},
+      {t:'Cañar (cantones sin IES)',v:'~20.000 jóvenes accesibles'},
+      {t:'Spillover proyectado',v:'8.000 candidatos adicionales'}
+    ],
+    text:'Los estudiantes de provincias con oferta técnica nula (Morona Santiago) o muy limitada (cantones de Cañar fuera de Azogues y La Troncal) constituyen un flujo adicional hacia el campus principal en Cuenca. Morona Santiago presenta la mayor tasa de crecimiento poblacional joven de la Zona 6 (0,68%/año) y no cuenta con ninguna IES técnica de envergadura. Este spillover de 8.000 candidatos justifica diseñar el campus con capacidad de expansión futura.',
+    fuente:'INEC proyecciones 2022 (tasa crecimiento por provincia); SENESCYT oferta académica 2022 (sin oferta técnica en Morona Santiago); cálculo propio'
+  },
+  {
+    id:'C7',icon:'📐',label:'Índice de superficie construida por estudiante',
+    sub:'Parámetro de diseño — m² construidos por estudiante',val:'9–12 m²',range:'Mínimo: 9 m² / Norma: 14–16 m²',
+    stats:[
+      {t:'Fase 1 (480 est.)',v:'4.320–5.760 m² construidos'},
+      {t:'Fase madura (800 est.)',v:'7.200–9.600 m²'},
+      {t:'Plena capacidad (1.000 est.)',v:'9.000–12.000 m²'}
+    ],
+    text:'El índice de 9 m²/estudiante corresponde al umbral de los referentes internacionales (FEUP: 90.000 m²/10.000 est.; Tec Monterrey: 95.000 m²/10.000 est.). Las normas técnicas LATAM (MINEDU Perú 2021, MinEduc Ecuador) establecen 14–16 m² incluyendo exteriores. Para el programa arquitectónico se adopta 9 m² construidos como mínimo, buscando alcanzar 12–14 m² con áreas exteriores, alineado con los estándares regionales.',
+    fuente:'FEUP Open House Porto 2024; Wikipedia Tec Monterrey; MINEDU Perú RVM 140-2021; MinEduc Ecuador UEM BID-2017; Neufert 2013'
+  },
+  {
+    id:'C8',icon:'🏗️',label:'Escenario de crecimiento — campus maduro (5 años)',
+    sub:'Capacidad y superficie objetivo en régimen de plena operación',val:'600–1.000',range:'Estudiantes en 3–5 años',
+    stats:[
+      {t:'Superficie total construida',v:'5.400–12.000 m²'},
+      {t:'Superficie total campus',v:'8.000–16.000 m² (con ext.)'},
+      {t:'Nuevos ingresos/año',v:'~200–250 estudiantes/año'}
+    ],
+    text:'El escenario maduro considera la incorporación progresiva de cohortes y el crecimiento natural del campus. A los 5 años, con 6 carreras × 3–5 cohortes activas simultáneamente, la matrícula total puede alcanzar 600–1.000 estudiantes. Esta cifra define el programa arquitectónico definitivo: el campus debe diseñarse con capacidad de crecimiento modular, reservando suelo para ampliaciones planificadas sin interrumpir el funcionamiento.',
+    fuente:'Cálculo propio — modelo de cohortes: 60–80 est./carrera × 6 carr. × 5 cohortes máx.; Tec. Azuay referencia (911 est. en 20 carr. = 45 est./carr.)'
+  }
+];
+
+function renderConversores(){
+  const list=document.getElementById('convList');
+  if(!list)return;
+  list.innerHTML=conversores.map((c,i)=>`
+    <div class="conv-card" id="cc${i}" onclick="toggleConv(${i})">
+      <div class="conv-head">
+        <div class="conv-left">
+          <div class="conv-icon">${c.icon}</div>
+          <div>
+            <div class="conv-label">${c.id} — ${c.label}</div>
+            <div class="conv-sub">${c.sub}</div>
+          </div>
+        </div>
+        <div class="conv-right">
+          <div>
+            <div class="conv-val">${c.val}</div>
+            <div class="conv-range">${c.range}</div>
+          </div>
+          <span class="conv-arrow">▼</span>
+        </div>
+      </div>
+      <div class="conv-body" id="cb${i}">
+        <div class="conv-body-grid">
+          ${c.stats.map(s=>`
+            <div class="conv-body-item">
+              <div class="conv-body-item-t">${s.t}</div>
+              <div class="conv-body-item-v">${s.v}</div>
+            </div>`).join('')}
+        </div>
+        <div class="conv-body-text">${c.text}</div>
+        <div class="conv-body-tag"><strong>Fuente:</strong> ${c.fuente}</div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleConv(i){
+  const card=document.getElementById(`cc${i}`);
+  const body=document.getElementById(`cb${i}`);
+  card.classList.toggle('open');
+  body.classList.toggle('open');
+}
+
+/* ── PROGRAMAS FORMATIVOS DATA ── */
+const programas=[
+  {
+    icon:'💻',nombre:'Ingeniería Tecnología e Informática',
+    est:80,labs:3,talleres:1,sector:'Manufactura, TI, automatización — hub industrial Cuenca',
+    deficit:'Sin oferta interprovincial; Cañar y Morona sin cobertura TI',
+    laboral:'WEF 2025: ciberseguridad +33%, Big Data +58% en vacantes al 2027',
+    m2:'~720 m² (aulas) + 240 m² (labs) + 80 m² (serv.) = 1.040 m²'
+  },
+  {
+    icon:'🏗️',nombre:'Tecnologías en Construcción',
+    est:70,labs:2,talleres:2,sector:'Proyectos urbanos Cuenca, vialidad, obra pública Z6',
+    deficit:'Sin oferta en ninguna IES pública/privada de la Zona 6',
+    laboral:'WEF 2025: construcción sostenible — crecimiento significativo en volumen',
+    m2:'~630 m² (aulas) + 140 m² (labs) + 160 m² (talleres) = 930 m²'
+  },
+  {
+    icon:'📊',nombre:'Mercadotecnia y Diseño',
+    est:75,labs:2,talleres:1,sector:'Digitalización comercial, emprendimientos, turismo Z6',
+    deficit:'Solo IES privadas básicas; sin tecnológico con enfoque digital en Z6',
+    laboral:'WEF 2025: marketing digital — 86% empresas adoptan plataformas digitales',
+    m2:'~675 m² (aulas) + 150 m² (labs) + 80 m² (talleres) = 905 m²'
+  },
+  {
+    icon:'🌍',nombre:'Tecnologías en Turismo y Cultura',
+    est:65,labs:1,talleres:1,sector:'Cuenca Patrimonio UNESCO, Ingapirca, ecoturismo Morona',
+    deficit:'Parcial — solo Tec. Azuay (patrimonio cultural) y UDA rural (turismo rural)',
+    laboral:'OIT Panorama 2024: recuperación pospandemia sostenida en turismo',
+    m2:'~585 m² (aulas) + 65 m² (labs) + 65 m² (talleres) = 715 m²'
+  },
+  {
+    icon:'🏥',nombre:'Centro de Tecnologías en Salud',
+    est:70,labs:3,talleres:0,sector:'Hospitales HJCA y VCMS Cuenca — déficit 9.063 especialistas nac.',
+    deficit:'Sin ningún técnico en salud en institutos de la Zona 6',
+    laboral:'WEF 2025: salud y cuidados +24M empleos al 2030; AFEME 2024: déficit crítico',
+    m2:'~630 m² (aulas) + 210 m² (labs especializados) + 120 m² (serv.) = 960 m²'
+  },
+  {
+    icon:'🌱',nombre:'Tecnología Agropecuaria',
+    est:60,labs:2,talleres:2,sector:'Agropecuario Morona Santiago, Cañar — 25% PEA en agro (BCE)',
+    deficit:'Parcial — UDA agroecología rural; UNAE/Quilloac básico; sin escala interprovincial',
+    laboral:'WEF 2025: +34M puestos agrícolas al 2030 por transición verde',
+    m2:'~540 m² (aulas) + 120 m² (labs) + 160 m² (talleres) = 820 m²'
+  }
+];
+
+function renderProgramas(){
+  const list=document.getElementById('progList');
+  if(!list)return;
+  list.innerHTML=programas.map((p,i)=>`
+    <div class="prog-sector" onclick="toggleProg(${i})" id="ps${i}">
+      <div class="prog-head">
+        <div class="prog-name">${p.icon} ${p.nombre}</div>
+        <div class="prog-stats">
+          <div class="prog-stat"><div class="prog-stat-v">${p.est}</div><div>est./año</div></div>
+          <div class="prog-stat"><div class="prog-stat-v">${p.labs}</div><div>labs</div></div>
+          <div class="prog-stat"><div class="prog-stat-v">${p.talleres}</div><div>talleres</div></div>
+        </div>
+      </div>
+      <div class="prog-body" id="pb${i}">
+        <div class="prog-item"><strong>Sector productivo:</strong><br>${p.sector}</div>
+        <div class="prog-item"><strong>Déficit identificado:</strong><br>${p.deficit}</div>
+        <div class="prog-item"><strong>Demanda laboral:</strong><br>${p.laboral}</div>
+        <div class="prog-item" style="grid-column:1/-1;background:#FFF9E6;border-left:3px solid var(--gold)">
+          <strong>Superficie estimada fase 1:</strong> ${p.m2}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleProg(i){
+  const body=document.getElementById(`pb${i}`);
+  body.classList.toggle('open');
+}
+
+/* ── CHARTS ── */
+function drawTab(t){
+  if(t===0){
+    mkChart('chEmbudo',{type:'bar',
+      data:{
+        labels:['Jóvenes 17–25\nZona 6','Candidatos\ntécnicos (32%)','Captura campus\nnuevo (18%)','Fase 1\n(año 1–2)','Fase madura\n(año 3–5)'],
+        datasets:[{data:[195753,62641,11271,480,800],
+          backgroundColor:[N,N2,OR,GO,GR],borderRadius:4,label:'Estudiantes'}]
+      },
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw.toLocaleString()} personas`}}},
+        scales:{y:{grid:{color:'#E5EAF0'},ticks:{callback:v=>v>=1000?`${(v/1000).toFixed(0)}k`:v,font:{size:9}}},
+          x:{grid:{display:false},ticks:{font:{size:8},maxRotation:0}}}}
+    });
+    mkChart('chDemanda',{type:'bar',
+      data:{
+        labels:['Demanda insatisfecha\n(PRETT 2021)','Capacidad nueva\n(PRETT 2021)','Cupos ofertados\ninstitutos 2022','Cupos vacíos\nsin interesados 2024'],
+        datasets:[{data:[153697,36859,13000,4400],
+          backgroundColor:[RD,GR,OR,ST],borderRadius:4,label:'Personas'}]
+      },
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw.toLocaleString()} personas`}}},
+        scales:{y:{grid:{color:'#E5EAF0'},ticks:{callback:v=>v>=1000?`${(v/1000).toFixed(0)}k`:v,font:{size:9}}},
+          x:{grid:{display:false},ticks:{font:{size:8},maxRotation:0}}}}
+    });
+  }
+  if(t===2){
+    mkChart('chProg',{type:'bar',
+      data:{
+        labels:programas.map(p=>p.icon+' '+p.nombre.split(' ').slice(0,3).join(' ')),
+        datasets:[
+          {label:'Estudiantes/año',data:programas.map(p=>p.est),backgroundColor:N+'CC',borderRadius:4},
+          {label:'M² estimados fase 1 (×10)',data:[104,93,90.5,71.5,96,82],backgroundColor:GO+'CC',borderRadius:4}
+        ]
+      },
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{position:'bottom',labels:{font:{size:9}}}},
+        scales:{y:{grid:{color:'#E5EAF0'},ticks:{font:{size:10}}},
+          x:{grid:{display:false},ticks:{font:{size:8}}}}}
+    });
+  }
+  if(t===3){
+    mkChart('chPie',{type:'doughnut',
+      data:{
+        labels:['Aulas teóricas','Laboratorios','Talleres industriales','Biblioteca/recursos','Comedor/cafetería','Admin./servicios','Áreas exteriores'],
+        datasets:[{data:[17,12,10,8,6,7,40],
+          backgroundColor:[N,N2,ST,OR,GR,'#8FAFC5','#B0C8D9'],borderWidth:2,borderColor:'#fff'}]
+      },
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{position:'bottom',labels:{font:{size:9}}},tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw}%`}}}}
+    });
+    mkChart('chSupBar',{type:'bar',
+      data:{
+        labels:['Mín. fase 1\n(360 est.)','Óptimo fase 1\n(480 est.)','Maduro\n(800 est.)','Plena cap.\n(1.000 est.)'],
+        datasets:[
+          {label:'Área construida (m²)',data:[3942,5256,8760,10950],backgroundColor:N+'CC',borderRadius:4},
+          {label:'Área total campus (m²)',data:[5742,7656,12760,15950],backgroundColor:GO+'CC',borderRadius:4}
+        ]
+      },
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{position:'bottom',labels:{font:{size:9}}}},
+        scales:{y:{grid:{color:'#E5EAF0'},ticks:{callback:v=>`${(v/1000).toFixed(1)}k m²`,font:{size:9}}},
+          x:{grid:{display:false},ticks:{font:{size:8},maxRotation:0}}}}
+    });
+  }
+  if(t===4){
+    mkChart('chSector',{type:'bar',
+      data:{
+        labels:['Azuay','Cañar','Morona Santiago'],
+        datasets:[
+          {label:'TI / Manufactura',data:[85,30,15],backgroundColor:N+'CC',borderRadius:4},
+          {label:'Construcción',data:[75,55,40],backgroundColor:N2+'CC',borderRadius:4},
+          {label:'Turismo / Cultura',data:[90,65,70],backgroundColor:ST+'CC',borderRadius:4},
+          {label:'Agropecuario',data:[40,80,90],backgroundColor:GR+'CC',borderRadius:4},
+          {label:'Salud técnica',data:[80,45,60],backgroundColor:OR+'CC',borderRadius:4},
+          {label:'Mercadotecnia',data:[70,40,30],backgroundColor:GO+'CC',borderRadius:4}
+        ]
+      },
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{position:'bottom',labels:{font:{size:9}}}},
+        scales:{y:{max:100,grid:{color:'#E5EAF0'},ticks:{callback:v=>`${v}%`,font:{size:9}}},
+          x:{grid:{display:false},ticks:{font:{size:10}}}}}
+    });
+  }
+}
+
+/* ── TAB SWITCH ── */
+let activeTab=0;
+function switchTab(i){
+  document.querySelectorAll('.pnl').forEach((p,idx)=>p.classList.toggle('active',idx===i));
+  document.querySelectorAll('.tb').forEach((b,idx)=>b.classList.toggle('active',idx===i));
+  activeTab=i;
+  setTimeout(()=>drawTab(i),60);
+}
+
+/* INIT */
+renderConversores();
+renderProgramas();
+drawTab(0);
+</script>
+</body>
+</html>
